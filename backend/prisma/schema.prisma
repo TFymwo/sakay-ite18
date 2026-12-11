@@ -1,0 +1,153 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+enum Role {
+  passenger
+  driver
+  admin
+}
+enum ReviewStatus {
+  pending
+  approved
+  rejected
+}
+enum RideStatus {
+  requested
+  accepted
+  arrived
+  ongoing
+  completed
+  cancelled
+}
+enum PaymentStatus {
+  UNPAID
+  PENDING
+  PAID
+  FAILED
+}
+enum PaymentMethod {
+  Cash
+  Online
+}
+model Account {
+  id String @id @default(uuid())
+  role Role
+  email String @unique
+  phone String? @unique
+  fullName String
+  passwordHash String
+  createdAt DateTime @default(now())
+  active Boolean @default(true)
+  online Boolean @default(false)
+  latitude Float?
+  longitude Float?
+  locationAt DateTime?
+  defaultPaymentMethod PaymentMethod @default(Cash)
+  motorcycles Motorcycle[]
+  reviews ApplicationReview[]
+  bookings Ride[] @relation("Passenger")
+  assignments Ride[] @relation("Driver")
+}
+model MotorcycleModel {
+  id String @id @default(uuid())
+  label String @unique
+  motorcycles Motorcycle[]
+}
+model Motorcycle {
+  id String @id @default(uuid())
+  driverId String
+  driver Account @relation(fields:[driverId], references:[id])
+  modelId String
+  model MotorcycleModel @relation(fields:[modelId], references:[id])
+  color String
+  plate String @unique
+  needsReview Boolean @default(true)
+  retiredAt DateTime?
+  applications DriverApplication[]
+  rides Ride[]
+  @@index([driverId])
+}
+model DriverApplication {
+  id String @id @default(uuid())
+  motorcycleId String
+  motorcycle Motorcycle @relation(fields:[motorcycleId], references:[id])
+  status ReviewStatus @default(pending)
+  withdrawnAt DateTime?
+  vehicleSnapshot Json
+  createdAt DateTime @default(now())
+  documents DriverDocument[]
+  review ApplicationReview?
+  @@index([motorcycleId, createdAt])
+}
+model DriverDocument {
+  id String @id @default(uuid())
+  applicationId String
+  application DriverApplication @relation(fields:[applicationId], references:[id])
+  kind String
+  mime String
+  content Bytes
+  @@unique([applicationId,kind])
+}
+model ApplicationReview {
+  id String @id @default(uuid())
+  applicationId String @unique
+  application DriverApplication @relation(fields:[applicationId], references:[id])
+  adminId String
+  admin Account @relation(fields:[adminId], references:[id])
+  decision ReviewStatus
+  reason String?
+  createdAt DateTime @default(now())
+}
+model Ride {
+  id String @id @default(uuid())
+  requestKey String
+  passengerId String
+  passenger Account @relation("Passenger",fields:[passengerId],references:[id])
+  driverId String?
+  driver Account? @relation("Driver",fields:[driverId],references:[id])
+  motorcycleId String?
+  motorcycle Motorcycle? @relation(fields:[motorcycleId],references:[id])
+  pickup Json
+  destination Json
+  routePoints Json
+  distanceMeters Int
+  fareCentavos Int
+  status RideStatus @default(requested)
+  paymentMethod PaymentMethod
+  createdAt DateTime @default(now())
+  acceptedAt DateTime?
+  arrivedAt DateTime?
+  cancelledBy String?
+  cancellationReason String?
+  events RideEvent[]
+  payment RidePayment?
+  feedback RideFeedback?
+  @@unique([passengerId, requestKey])
+  @@index([status,createdAt])
+  @@index([driverId,createdAt])
+}
+model RideEvent {
+  id String @id @default(uuid())
+  rideId String
+  ride Ride @relation(fields:[rideId], references:[id])
+  status RideStatus
+  actorId String?
+  createdAt DateTime @default(now())
+  @@index([rideId,createdAt])
+}
+model RidePayment {
+  rideId String @id
+  ride Ride @relation(fields:[rideId], references:[id])
+  status PaymentStatus
+  paidAt DateTime?
+}
+model RideFeedback {
+  rideId String @id
+  ride Ride @relation(fields:[rideId], references:[id])
+  rating Int
+  text String
+}

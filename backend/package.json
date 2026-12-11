@@ -1,0 +1,36 @@
+{
+  "name": "sakay-backend",
+  "private": true,
+  "scripts": {
+    "dev": "npm run build && npm start",
+    "start": "node dist/main.js",
+    "build": "tsc --outDir dist",
+    "db:migrate": "prisma migrate deploy",
+    "postinstall": "prisma generate",
+    "db:seed": "node prisma/seed.mjs",
+    "test": "node docs/smoke.mjs"
+  },
+  "dependencies": {
+    "@nestjs/common": "^11.0.0",
+    "@nestjs/core": "^11.0.0",
+    "@nestjs/platform-express": "^11.0.0",
+    "@nestjs/swagger": "^11.0.0",
+    "@prisma/client": "^6.19.0",
+    "bcryptjs": "^3.0.0",
+    "dotenv": "^16.0.0",
+    "helmet": "^8.0.0",
+    "express-rate-limit": "^7.5.0",
+    "jsonwebtoken": "^9.0.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "prisma": "^6.19.0",
+    "typescript": "^5.8.0",
+    "@types/node": "^22",
+    "@types/express": "^5",
+    "@types/jsonwebtoken": "^9",
+    "@types/multer": "^1"
+  }
+}

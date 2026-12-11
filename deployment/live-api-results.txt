@@ -1,0 +1,7 @@
+PASS registration, private uploads, role and ownership checks, rejection, resubmission and approval
+PASS server quote, idempotent booking, competing acceptance, ride lifecycle, cash payment and feedback
+PASS simulated online payment failure and retry
+PASS catalog create, list, read, update, delete and administrator permission
+PASS vehicle CRUD, private uploads, 413/415, evidence replacement, withdrawal, re-review and retirement
+PASS ride amend/cancel, feedback CRUD, payment read and profile deactivation
+PASS OpenAPI contract for all 40 operations

@@ -1,0 +1,12 @@
+Local verification: PostgreSQL 16 / NestJS API / isolated sakay_submission_test database
+PASS registration, private uploads, role and ownership checks, rejection, resubmission and approval
+PASS server quote, idempotent booking, competing acceptance, ride lifecycle, cash payment and feedback
+PASS simulated online payment failure and retry
+PASS catalog create, list, read, update, delete and administrator permission
+PASS vehicle CRUD, private uploads, 413/415, evidence replacement, withdrawal, re-review and retirement
+PASS scheduled request expiry and audit event
+PASS ride amend/cancel, feedback CRUD, payment read and profile deactivation
+PASS OpenAPI contract for all 40 operations
+PASS OpenAPI 3.0 schema validation of the live Swagger export
+PASS PostgreSQL backup and restore (matching account, ride, event and review counts)
+PASS PostgreSQL migrations on existing and fresh databases; catalog seed re-run
