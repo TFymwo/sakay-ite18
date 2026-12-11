@@ -29,7 +29,7 @@ The instructions below use PowerShell on Windows. The frontend and backend can a
 Clone the repository and open its root folder:
 
 ```powershell
-git clone <repository-url> sakay
+git clone https://github.com/TFymwo/sakay-ite18.git sakay
 cd sakay
 ```
 
