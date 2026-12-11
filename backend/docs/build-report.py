@@ -1,13 +1,16 @@
 """Build the submission PDF from the shipped schema, OpenAPI and test transcript."""
 from pathlib import Path
+import os
 import json
 import re
 from xml.sax.saxutils import escape
 
 from reportlab.graphics.shapes import Drawing, Line, Rect, String
 from reportlab.lib import colors
-from reportlab.lib.enums import TA_LEFT
-from reportlab.lib.pagesizes import A4
+from reportlab.lib.enums import TA_JUSTIFY
+from reportlab.lib.pagesizes import letter
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
 from reportlab.platypus import (
@@ -21,25 +24,33 @@ spec = json.loads((root / "openapi.json").read_text(encoding="utf-8"))
 schema = (source / "prisma/schema.prisma").read_text(encoding="utf-8")
 transcript = (root / "test-results.txt").read_text(encoding="utf-8")
 
+font_dir = Path(os.environ.get("SAKAY_REPORT_FONT_DIR", Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts"))
+for name, filename in {
+    "Arial": "arial.ttf", "Arial-Bold": "arialbd.ttf",
+    "Times-New-Roman": "times.ttf", "Times-New-Roman-Bold": "timesbd.ttf",
+    "Courier-New": "cour.ttf",
+}.items():
+    pdfmetrics.registerFont(TTFont(name, str(font_dir / filename)))
+
 navy = colors.HexColor("#14283B")
-ink = colors.HexColor("#263645")
-muted = colors.HexColor("#4A5D6E")
-teal = colors.HexColor("#096E67")
-pale = colors.HexColor("#EAF3F1")
+ink = colors.HexColor("#000000")
+muted = colors.HexColor("#333333")
+teal = colors.HexColor("#223B55")
+pale = colors.HexColor("#F0F4F8")
 border = colors.HexColor("#D7E3E8")
 styles = getSampleStyleSheet()
-styles.add(ParagraphStyle(name="CourseKicker", fontName="Helvetica-Bold", fontSize=10, leading=13, textColor=teal, spaceAfter=12))
-styles.add(ParagraphStyle(name="CoverTitle", fontName="Helvetica-Bold", fontSize=36, leading=39, textColor=navy, spaceAfter=18))
-styles.add(ParagraphStyle(name="CoverSub", fontName="Helvetica", fontSize=16, leading=22, textColor=muted, spaceAfter=15))
-styles.add(ParagraphStyle(name="SectionTitle", fontName="Helvetica-Bold", fontSize=22, leading=26, textColor=navy, spaceAfter=14))
-styles.add(ParagraphStyle(name="Sub", fontName="Helvetica-Bold", fontSize=13, leading=17, textColor=teal, spaceBefore=9, spaceAfter=5))
-styles.add(ParagraphStyle(name="Copy", fontName="Helvetica", fontSize=10, leading=15, textColor=ink, spaceAfter=9))
-styles.add(ParagraphStyle(name="Cell", fontName="Helvetica", fontSize=8.5, leading=11.5, textColor=ink, splitLongWords=True))
-styles.add(ParagraphStyle(name="CellHeader", fontName="Helvetica-Bold", fontSize=8.5, leading=11.5, textColor=colors.white))
-styles.add(ParagraphStyle(name="CodeCell", fontName="Courier", fontSize=7.8, leading=11, textColor=navy, splitLongWords=True))
-styles.add(ParagraphStyle(name="CaptionCustom", fontName="Helvetica", fontSize=8.5, leading=12, textColor=muted, spaceBefore=7, spaceAfter=8))
+styles.add(ParagraphStyle(name="CourseKicker", fontName="Arial-Bold", fontSize=10, leading=13, textColor=teal, spaceAfter=12))
+styles.add(ParagraphStyle(name="CoverTitle", fontName="Arial-Bold", fontSize=36, leading=39, textColor=navy, spaceAfter=18))
+styles.add(ParagraphStyle(name="CoverSub", fontName="Arial", fontSize=16, leading=22, textColor=muted, spaceAfter=15))
+styles.add(ParagraphStyle(name="SectionTitle", fontName="Arial-Bold", fontSize=14, leading=18, textColor=navy, spaceAfter=14))
+styles.add(ParagraphStyle(name="Sub", fontName="Arial-Bold", fontSize=11.5, leading=14, textColor=teal, spaceBefore=9, spaceAfter=5))
+styles.add(ParagraphStyle(name="Copy", fontName="Times-New-Roman", fontSize=10, leading=12, alignment=TA_JUSTIFY, textColor=ink, spaceAfter=9))
+styles.add(ParagraphStyle(name="Cell", fontName="Arial", fontSize=8.5, leading=11.5, textColor=ink, splitLongWords=True))
+styles.add(ParagraphStyle(name="CellHeader", fontName="Arial-Bold", fontSize=8.5, leading=11.5, textColor=colors.white))
+styles.add(ParagraphStyle(name="CodeCell", fontName="Courier-New", fontSize=7.8, leading=11, textColor=navy, splitLongWords=True))
+styles.add(ParagraphStyle(name="CaptionCustom", fontName="Arial", fontSize=8.5, leading=12, textColor=muted, spaceBefore=7, spaceAfter=8))
 story = []
-width = A4[0] - 42*mm
+width = 468
 
 def paragraph(content, style="Copy"):
     return Paragraph(escape(content).replace("\n", "<br/>"), styles[style])
@@ -64,8 +75,8 @@ def table(headers, rows, fractions):
         ("ROWBACKGROUNDS", (0,1), (-1,-1), [colors.white,pale]),
         ("LINEBELOW", (0,0), (-1,-1), .35, border),
         ("VALIGN", (0,0), (-1,-1), "TOP"),
-        ("TOPPADDING", (0,0), (-1,-1), 5),
-        ("BOTTOMPADDING", (0,0), (-1,-1), 5),
+        ("TOPPADDING", (0,0), (-1,-1), 3),
+        ("BOTTOMPADDING", (0,0), (-1,-1), 3),
     ]))
     story.extend([grid, Spacer(1, 8)])
 
@@ -76,8 +87,8 @@ def box_diagram(labels):
     for index, (title, description) in enumerate(labels):
         x = index*(size+gap)
         diagram.add(Rect(x, 12, size, 42, rx=5, ry=5, fillColor=pale, strokeColor=teal))
-        diagram.add(String(x+size/2, 37, title, fontName="Helvetica-Bold", fontSize=8.5, textAnchor="middle", fillColor=navy))
-        diagram.add(String(x+size/2, 24, description, fontName="Helvetica", fontSize=7.3, textAnchor="middle", fillColor=muted))
+        diagram.add(String(x+size/2, 37, title, fontName="Arial-Bold", fontSize=8.5, textAnchor="middle", fillColor=navy))
+        diagram.add(String(x+size/2, 24, description, fontName="Arial", fontSize=7.3, textAnchor="middle", fillColor=muted))
         if index != len(labels)-1:
             diagram.add(Line(x+size,33,x+size+gap,33,strokeColor=teal))
             diagram.add(Line(x+size+gap-4,35,x+size+gap,33,strokeColor=teal))
@@ -91,7 +102,7 @@ def full_erd():
         "Motorcycle": (129, 56), "Ride": (129, 156),
         "DriverApplication": (256, 56), "RideEvent": (256, 174),
         "RidePayment": (256, 139), "RideFeedback": (256, 104),
-        "ApplicationReview": (378, 56), "DriverDocument": (378, 15),
+        "ApplicationReview": (370, 56), "DriverDocument": (370, 15),
     }
     box_width, box_height = 96, 25
     def connect(points):
@@ -108,35 +119,38 @@ def full_erd():
         horizontal(a, b)
     connect([(40,156), (40,106), (145,106), (145,81)])
     connect([(199,81), (199,156)])
-    connect([(40,181), (40,205), (470,205), (470,81)])
+    connect([(40,181), (40,205), (465,205), (465,81)])
     for label, (x,y) in positions.items():
         drawing.add(Rect(x,y,box_width,box_height,rx=4,ry=4,fillColor=pale,strokeColor=teal))
-        drawing.add(String(x+box_width/2,y+9,label,fontName="Helvetica-Bold",fontSize=8,textAnchor="middle",fillColor=navy))
+        drawing.add(String(x+box_width/2,y+9,label,fontName="Arial-Bold",fontSize=8,textAnchor="middle",fillColor=navy))
     story.append(drawing)
 
 def banner(canvas, document):
     page = document.page
+    canvas.drawImage(str(root / "report-letterhead.png"), 73.5, 792 - 121.65, width=451.5, height=84.75)
     if page == 1:
-        canvas.setFillColor(teal)
-        canvas.rect(0, A4[1]-8*mm, A4[0], 8*mm, fill=1, stroke=0)
+        cover_lines = [
+            (204, "Times-New-Roman-Bold", 15, "ITE 18 – Application Development and Emerging Technologies"),
+            (238, "Arial-Bold", 22, "FINAL PROJECT DOCUMENTATION"),
+            (263, "Arial-Bold", 15, "BACKEND TRACK"),
+            (284, "Times-New-Roman", 12, "Sakay Motorcycle Ride Service"),
+            (318, "Times-New-Roman", 13, "Joseph Rei A. Exaure"),
+            (336, "Times-New-Roman", 13, "Zedric A. Dagdag"),
+            (376, "Times-New-Roman", 12, "Specialization: Backend"),
+            (411, "Times-New-Roman", 12, "Course & Section: ITE 18 - AQGW1"),
+            (429, "Times-New-Roman", 12, "Instructor: Glaicel Araneta"),
+            (447, "Times-New-Roman", 12, "Revision Date: 12/12/2026"),
+            (482, "Times-New-Roman", 12, "1st Semester, A.Y. 2026–2027"),
+        ]
+        for top, font, size, label in cover_lines:
+            canvas.setFont(font, size)
+            canvas.drawCentredString(306, 792 - top, label)
         return
     canvas.setStrokeColor(border)
-    canvas.line(21*mm, 16*mm, A4[0]-21*mm, 16*mm)
-    canvas.setFont("Helvetica", 8)
+    canvas.line(72, 43, 540, 43)
+    canvas.setFont("Arial", 8)
     canvas.setFillColor(muted)
-    canvas.drawString(21*mm, 11*mm, "SAKAY  /  ITE 18  /  BACKEND PROJECT")
-    canvas.drawRightString(A4[0]-21*mm, 11*mm, str(page-1))
-
-p("ITE 18  /  APPLICATION DEVELOPMENT AND EMERGING TECHNOLOGIES", "CourseKicker")
-story.append(Spacer(1, 26*mm))
-p("Sakay", "CoverTitle")
-p("Motorcycle Ride Service\nFinal Backend Project Report", "CoverSub")
-story.append(HRFlowable(width="100%", color=border, thickness=1, spaceBefore=8, spaceAfter=16))
-for line in ["Joseph Rei A. Exaure", "Zedric A. Dagdag", "Backend Track  |  ITE 18 - AQGW1", "Instructor: Glaicel Araneta",
-             "First Semester, A.Y. 2026–2027", "Revision dated 12 December 2026"]:
-    p(line)
-story.append(Spacer(1, 14*mm))
-p("Submission includes the NestJS API, PostgreSQL migrations, seed data, OpenAPI JSON and reproducible test evidence.", "CaptionCustom")
+    canvas.drawString(72, 31, f"ITE 18 – Final Project Documentation / Page {page-1}")
 
 section("I. PROJECT OVERVIEW", "Scope, objectives, and actors")
 p("Sakay gives passengers a fare before booking and creates a trip record that both participants can retrieve. It also gives drivers a clear route from submitting motorcycle evidence to going online.")
@@ -295,8 +309,8 @@ sub("Submission references")
 p("Sakay backend README, DEPLOYMENT.md, docs/openapi.json, docs/test-results.txt, docs/smoke.mjs, prisma/schema.prisma and SQL migrations.")
 p("Midterm baseline: ITE18_Dagdag_Exaure_Backend_MIDTERM.pdf. Course brief: ITE 18 - Backend-2026.pdf. The Final document format is subject to the separate Final brief.")
 
-doc = SimpleDocTemplate(str(output), pagesize=A4, rightMargin=21*mm, leftMargin=21*mm,
-                        topMargin=19*mm, bottomMargin=23*mm, title="Sakay — Final Backend Project Report",
+doc = SimpleDocTemplate(str(output), pagesize=letter, rightMargin=66, leftMargin=66,
+                        topMargin=120, bottomMargin=55, title="Sakay — Final Backend Project Report",
                         author="Joseph Rei A. Exaure and Zedric A. Dagdag")
 doc.build(story, onFirstPage=banner, onLaterPages=banner)
 print(output)
