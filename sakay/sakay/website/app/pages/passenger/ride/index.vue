@@ -253,7 +253,7 @@ function closeCancelDialog() {
               <span>{{ reason }}</span>
             </label>
           </fieldset>
-          <p class="cancel-demo-note">After driver acceptance, three voluntary cancellations in 30 days pause new rides for 24 hours. Select Safety concern to cancel and request human review without a strike.</p>
+          <p class="cancel-demo-note">After driver acceptance, three voluntary cancellations within 24 hours pause new rides. The first pause lasts 30 minutes. Repeat pauses last 1 hour, 4 hours, 8 hours, then 24 hours each. Select Safety concern to cancel and request human review without a strike.</p>
           <p v-if="cancelError" class="field-error" role="alert">{{ cancelError }}</p>
           <div class="cancel-dialog-actions">
             <button type="button" class="secondary-button" @click="closeCancelDialog">Keep Ride</button>

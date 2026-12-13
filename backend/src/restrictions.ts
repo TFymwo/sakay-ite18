@@ -4,10 +4,11 @@ import { Prisma } from '@prisma/client';
 import { Request } from 'express';
 import { account, atomic, db, missing } from './support';
 
+const pauseMinutes = [30, 60, 240, 480, 1440];
 const day = 24 * 60 * 60 * 1000;
 function currentStrikes(actorId: string, now: Date) {
   return { actorId, safety: false, reviewedBy: null, holdUntil: null,
-    createdAt: { gt: new Date(now.getTime() - 30 * day) } };
+    createdAt: { gt: new Date(now.getTime() - day) } };
 }
 
 async function activeHold(tx: Prisma.TransactionClient, actorId: string, now: Date) {
@@ -33,8 +34,15 @@ export async function recordCancellation(tx: Prisma.TransactionClient, rideId: s
   if (safety) return;
   const where = currentStrikes(actorId, now);
   if (await tx.cancellation.count({ where }) >= 3) {
+    // Each distinct expiry groups one previously imposed pause. Waived strikes do not count.
+    const previous = await tx.cancellation.groupBy({
+      by: ['holdUntil'], where: { actorId, holdUntil: { not: null }, reviewedBy: null },
+      having: { rideId: { _count: { gte: 3 } } }, orderBy: { holdUntil: 'desc' },
+      take: pauseMinutes.length - 1
+    });
+    const duration = pauseMinutes[previous.length] * 60_000;
     // A shared expiry identifies the strikes consumed by this hold. They stay spent after expiry.
-    await tx.cancellation.updateMany({ where, data: { holdUntil: new Date(now.getTime() + day) } });
+    await tx.cancellation.updateMany({ where, data: { holdUntil: new Date(now.getTime() + duration) } });
   }
 }
 
@@ -53,7 +61,7 @@ export class RestrictionsController {
     await account(req, 'admin');
     const now = new Date();
     return db.cancellation.findMany({ where: { reviewedBy: null, OR: [{ safety: true },
-      { holdUntil: { gt: now } }, { holdUntil: null, createdAt: { gt: new Date(now.getTime() - 30 * day) } }] },
+      { holdUntil: { gt: now } }, { holdUntil: null, createdAt: { gt: new Date(now.getTime() - day) } }] },
       orderBy: { createdAt: 'desc' }, take: 100 });
   }
 

@@ -38,7 +38,7 @@ useIntervalOnMount(async () => {
     <NuxtRouteAnnouncer />
     <aside v-if="restriction?.restrictedUntil || restriction?.strikes === 2" role="status">
       <span v-if="restriction.restrictedUntil">New rides paused until {{ new Date(restriction.restrictedUntil).toLocaleString() }}.</span>
-      <span v-else>You have two cancellation strikes. One more pauses new rides for 24 hours.</span>
+      <span v-else>You have two strikes in the past 24 hours. A third pauses new rides for 30 minutes on the first occurrence, then 1, 4, 8, or 24 hours on repeats.</span>
       Contact the project administrator to request a review with your ride ID.
     </aside>
     <NuxtLayout>

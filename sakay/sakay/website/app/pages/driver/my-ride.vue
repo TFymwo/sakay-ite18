@@ -343,7 +343,7 @@ function signOut() {
         </fieldset>
         <p class="cancel-demo-note">
           <template v-if="cancelReason === 'Passenger No-Show'">A ₱50 no-show fee may apply under the policy.</template>
-          After driver acceptance, three voluntary cancellations in 30 days pause new rides for 24 hours. Select Safety concern to cancel and request human review without a strike.
+          After driver acceptance, three voluntary cancellations within 24 hours pause new rides. The first pause lasts 30 minutes. Repeat pauses last 1 hour, 4 hours, 8 hours, then 24 hours each. Select Safety concern to cancel and request human review without a strike.
         </p>
         <p v-if="cancelError" class="cancel-error" role="alert">{{ cancelError }}</p>
         <div class="cancel-dialog-actions">

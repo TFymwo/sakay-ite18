@@ -37,7 +37,7 @@ try {
   for (const who of [passenger, driver]) {
     const old = await trip('accepted');
     await cancel(who, old);
-    await db.cancellation.update({ where: { rideId: old.id }, data: { createdAt: new Date(Date.now() - 31 * 86400000) } });
+    await db.cancellation.update({ where: { rideId: old.id }, data: { createdAt: new Date(Date.now() - 86400000) } });
     const first = await trip('accepted');
     const retries = await Promise.allSettled([cancel(who, first), cancel(who, first)]);
     assert.equal(retries.filter(result => result.status === 'fulfilled').length, 1);
@@ -47,7 +47,7 @@ try {
     await cancel(who, third);
     const { strikes, restrictedUntil } = await policy.me(who.req);
     assert.equal(strikes, 3);
-    assert(Math.abs(restrictedUntil.getTime() - Date.now() - 86400000) < 10000);
+    assert(Math.abs(restrictedUntil.getTime() - Date.now() - 30 * 60000) < 10000);
     const quote = jwt.sign(fields, secret(), { subject: passenger.id, audience: 'sakay-quote' });
     const blocked = e => e.getStatus() === 403 && e.getResponse().code === 'CANCELLATION_RESTRICTION';
     if (who === passenger) {
@@ -62,8 +62,20 @@ try {
       await cancel(passenger, offer);
     }
     assert.equal((await rides.detail(who.req, third.id)).status, 'cancelled');
-    await db.cancellation.updateMany({ where: { actorId: who.id, holdUntil: { not: null } }, data: { holdUntil: new Date(Date.now() - 1) } });
-    assert.deepEqual(await policy.me(who.req), zero);
+    // Move each completed group to its own historical expiry to simulate time passing.
+    for (const [index, minutes] of [60, 240, 480, 1440, 1440].entries()) {
+      const current = await policy.me(who.req);
+      if (index === 0) assert(Math.abs(current.restrictedUntil.getTime() - Date.now() - 30 * 60000) < 10000);
+      await db.cancellation.updateMany({ where: { actorId: who.id, holdUntil: current.restrictedUntil },
+        data: { holdUntil: new Date(Date.UTC(2020, 0, index + 1)) } });
+      assert.deepEqual(await policy.me(who.req), zero);
+      for (let strike = 0; strike < 3; strike++) await cancel(who, await trip('accepted'));
+      const next = await policy.me(who.req);
+      assert(Math.abs(next.restrictedUntil.getTime() - Date.now() - minutes * 60000) < 10000);
+    }
+    const last = await policy.me(who.req);
+    await db.cancellation.updateMany({ where: { actorId: who.id, holdUntil: last.restrictedUntil },
+      data: { holdUntil: new Date(0) } });
     await cancel(who, await trip('accepted'));
     assert.equal((await policy.me(who.req)).strikes, 1);
   }
