@@ -22,7 +22,7 @@ const cancelError = ref('')
 const currentTime = ref(Date.now())
 const driverNotice = useState('sakay-driver-cancellation-notice', () => '')
 let clockInterval: ReturnType<typeof setInterval> | null = null
-const driverCancellationReasons = ['Vehicle breakdown', 'Emergency']
+const driverCancellationReasons = ['Vehicle breakdown', 'Emergency', 'Safety concern']
 const steps = ['Requested', 'Accepted', 'Arrived', 'Ongoing', 'Completed'] as const
 const noShowWaitSeconds = computed(() => {
   if (activeRide.value?.status !== 'arrived' || !activeRide.value.arrivedAt) return null
@@ -343,7 +343,7 @@ function signOut() {
         </fieldset>
         <p class="cancel-demo-note">
           <template v-if="cancelReason === 'Passenger No-Show'">A ₱50 no-show fee may apply under the policy.</template>
-          The reason will appear on the passenger’s ride. No fee is charged.
+          After driver acceptance, three voluntary cancellations within 24 hours pause new rides. The first pause lasts 30 minutes. Repeat pauses last 1 hour, 4 hours, 8 hours, then 24 hours each. Select Safety concern to cancel and request human review without a strike.
         </p>
         <p v-if="cancelError" class="cancel-error" role="alert">{{ cancelError }}</p>
         <div class="cancel-dialog-actions">

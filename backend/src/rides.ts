@@ -7,6 +7,8 @@ import { z } from 'zod';
 import { eligibleVehicle, latest } from './accounts';
 import { account, atomic, conflict, db, distanceBetween, missing, parse, place, secret, text } from './support';
 
+import { assertCanStart, recordCancellation } from './restrictions';
+
 const active: RideStatus[] = ['requested','accepted','arrived','ongoing'];
 const includes = {
   passenger: { select: { fullName: true, phone: true } }, driver: { select: { fullName: true, locationAt: true, latitude: true, longitude: true } },
@@ -100,6 +102,7 @@ export class RidesController {
     const id = await atomic(async tx => {
       const existing = await tx.ride.findUnique({ where: { passengerId_requestKey: { passengerId: user.id, requestKey } } });
       if (existing) return existing.id;
+      await assertCanStart(tx, user.id);
       if (await tx.ride.count({ where: { passengerId: user.id, status: { in: active } } })) conflict('You already have an active ride');
       const trip = await tx.ride.create({ data: { ...values, requestKey, passengerId: user.id, paymentMethod,
         events: { create: { status: 'requested', actorId: user.id } } } });
@@ -119,6 +122,7 @@ export class RidesController {
   @Get('available')
   async available(@Req() req: Request) {
     const driver = await account(req,'driver');
+    if (await db.cancellation.findFirst({ where: { actorId: driver.id, holdUntil: { gt: new Date() } } })) return [];
     if (!driver.online || driver.latitude === null || driver.longitude === null || !driver.locationAt ||
         Date.now() - driver.locationAt.getTime() >= 120000) return [];
     const point = { latitude: driver.latitude, longitude: driver.longitude };
@@ -149,6 +153,7 @@ export class RidesController {
       const update: Prisma.RideUncheckedUpdateManyInput = { status: data.status };
       if (data.status === 'accepted') {
         if (user.role !== 'driver') throw new ForbiddenException();
+        await assertCanStart(tx, user.id);
         if (trip.status !== 'requested' || trip.createdAt <= timeout()) conflict('This request is no longer available');
         const driver = await tx.account.findUniqueOrThrow({ where: { id: user.id } });
         if (!driver.active || !driver.online || driver.latitude === null || driver.longitude === null ||
@@ -178,6 +183,9 @@ export class RidesController {
       const result = await tx.ride.updateMany({ where: { id, status: trip.status }, data: update });
       if (result.count !== 1) conflict('Ride already changed');
       await tx.rideEvent.create({ data: { rideId: id, status: data.status, actorId: user.id } });
+      if (data.status === 'cancelled' && trip.acceptedAt && data.reason?.toLowerCase() !== 'passenger no-show') {
+        await recordCancellation(tx, id, user.id, data.reason === 'Safety concern');
+      }
       if (data.status === 'completed') await tx.ridePayment.create({ data: { rideId: id, status: trip.paymentMethod === 'Cash' ? 'PENDING' : 'UNPAID' } });
     });
     return visible(id,user.id);

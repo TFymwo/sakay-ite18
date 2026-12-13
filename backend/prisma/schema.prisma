@@ -47,6 +47,7 @@ model Account {
   longitude Float?
   locationAt DateTime?
   defaultPaymentMethod PaymentMethod @default(Cash)
+  cancellations Cancellation[]
   motorcycles Motorcycle[]
   reviews ApplicationReview[]
   bookings Ride[] @relation("Passenger")
@@ -123,6 +124,7 @@ model Ride {
   arrivedAt DateTime?
   cancelledBy String?
   cancellationReason String?
+  cancellation Cancellation?
   events RideEvent[]
   payment RidePayment?
   feedback RideFeedback?
@@ -150,4 +152,16 @@ model RideFeedback {
   ride Ride @relation(fields:[rideId], references:[id])
   rating Int
   text String
+}
+
+model Cancellation {
+  rideId String @id
+  ride Ride @relation(fields: [rideId], references: [id])
+  actorId String
+  actor Account @relation(fields: [actorId], references: [id])
+  createdAt DateTime @default(now())
+  safety Boolean
+  reviewedBy String?
+  holdUntil DateTime?
+  @@index([actorId, createdAt])
 }
