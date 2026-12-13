@@ -10,6 +10,7 @@ import { rateLimit } from 'express-rate-limit';
 import { AccountsController } from './accounts';
 import { ApplicationsController } from './applications';
 import { RidesController, expireRequests } from './rides';
+import { RestrictionsController } from './restrictions';
 import { CatalogController } from './catalog';
 import { completeOpenApi } from './openapi';
 import { db, secret } from './support';
@@ -45,7 +46,7 @@ class HealthController {
   async health() { await db.$queryRaw`SELECT 1`; return { status: 'ok' }; }
 }
 
-@Module({ controllers: [AccountsController, ApplicationsController, RidesController, CatalogController, HealthController] })
+@Module({ controllers: [AccountsController, ApplicationsController, RidesController, CatalogController, RestrictionsController, HealthController] })
 class AppModule {}
 
 async function start() {

@@ -92,6 +92,10 @@ const driver = 'Driver owner';
 const admin = 'Administrator';
 const readProtected = [401,403,404];
 const writeProtected = [400,401,403,404,409];
+const restriction = object({ strikes: { type: 'integer' }, restrictedUntil: nil(stamp) });
+operation('get /cancellations/me','Read current strikes and restriction expiry',participants,restriction,{ errors: [401,403] });
+operation('get /cancellations/reviews','List up to 100 unreviewed safety reports or current strikes',admin,list(object({ rideId: id, actorId: id, createdAt: stamp, safety: yes, reviewedBy: nil(id), holdUntil: nil(stamp) })),{ errors: [401,403] });
+operation('patch /cancellations/{id}/review','Acknowledge a safety report or waive a strike by ride ID',admin,restriction,{ errors: writeProtected });
 operation('get /health','Check the API and database','Public',object({ status: str('ok') }));
 operation('post /auth/register','Register a passenger or driver','Public',ref('Session'),{ body: object({ fullName, phone, email, password, role: enumeration('passenger','driver') }), errors: [400,409] });
 operation('post /auth/login','Sign in and receive a one-hour bearer token','Public',ref('Session'),{ body: object({ identifier: email, password, role }), errors: [400,401] });
@@ -125,7 +129,7 @@ operation('get /rides/{id}','Read a ride',participants,ride,{ errors: readProtec
 operation('patch /rides/{id}','Change the payment method before a ride is accepted',passenger,ride,{ body: object({ paymentMethod: method }), errors: writeProtected });
 operation('delete /rides/{id}','Cancel the ride before it starts and preserve its history',passenger,ride,{ errors: [401,403,404,409] });
 operation('get /rides/{id}/status-history','Read the append-only status timeline',participants,list(ref('Event')),{ errors: readProtected });
-operation('patch /rides/{id}/status','Accept, arrive, start, complete, or cancel the ride','Eligible driver to accept. Assigned driver to progress. Participants to cancel before start.',ride,{ body: object({ status: enumeration('accepted','arrived','ongoing','completed','cancelled'), reason: str('Schedule changed'), motorcycleId: id },['status']), errors: writeProtected });
+operation('patch /rides/{id}/status','Accept, arrive, start, complete, or cancel the ride','Eligible driver to accept. Assigned driver to progress. Participants to cancel before start.',ride,{ body: object({ status: enumeration('accepted','arrived','ongoing','completed','cancelled'), reason: { ...str('Schedule changed'), description: 'Use Safety concern for a human-reviewed safety cancellation.' }, motorcycleId: id },['status']), errors: writeProtected });
 operation('get /rides/{id}/payment','Read payment state and fare',participants,ref('Payment'),{ errors: readProtected });
 operation('post /rides/{id}/payment','Confirm cash or simulate an online outcome','Assigned driver confirms cash. Passenger simulates their own online payment.',ride,{ body: object({ action: enumeration('confirm-cash','simulate-success','simulate-failure') }), errors: writeProtected });
 operation('get /rides/{id}/feedback','Read existing trip feedback',participants,ref('Feedback'),{ errors: readProtected });
@@ -161,6 +165,12 @@ export function completeOpenApi(document: OpenAPIObject) {
         action.responses[String(code)] = { description: errorMessages[code], content: {
           'application/json': { schema: ref('Error'), example: { statusCode: code, message: errorMessages[code] } }
         } };
+      }
+      if (key === 'post /rides' || key === 'patch /rides/{id}/status') {
+        action.responses['403'] = { description: 'Forbidden or temporarily restricted from new rides', content: { 'application/json': { schema: { anyOf: [
+          object({ statusCode: { type: 'integer' }, message: str(), code: enumeration('CANCELLATION_RESTRICTION'), restrictedUntil: stamp }),
+          object({ message: str() })
+        ] } } } };
       }
     }
   }

@@ -2158,15 +2158,52 @@
             }
           },
           "403": {
-            "description": "This role or state cannot perform that action",
+            "description": "Forbidden or temporarily restricted from new rides",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "statusCode": 403,
-                  "message": "This role or state cannot perform that action"
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "CANCELLATION_RESTRICTION"
+                          ],
+                          "example": "CANCELLATION_RESTRICTION"
+                        },
+                        "restrictedUntil": {
+                          "type": "string",
+                          "format": "date-time",
+                          "example": "2026-12-12T00:00:00Z"
+                        }
+                      },
+                      "required": [
+                        "statusCode",
+                        "message",
+                        "code",
+                        "restrictedUntil"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ]
+                    }
+                  ]
                 }
               }
             }
@@ -3085,15 +3122,52 @@
             }
           },
           "403": {
-            "description": "This role or state cannot perform that action",
+            "description": "Forbidden or temporarily restricted from new rides",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "statusCode": 403,
-                  "message": "This role or state cannot perform that action"
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "statusCode": {
+                          "type": "integer"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "CANCELLATION_RESTRICTION"
+                          ],
+                          "example": "CANCELLATION_RESTRICTION"
+                        },
+                        "restrictedUntil": {
+                          "type": "string",
+                          "format": "date-time",
+                          "example": "2026-12-12T00:00:00Z"
+                        }
+                      },
+                      "required": [
+                        "statusCode",
+                        "message",
+                        "code",
+                        "restrictedUntil"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ]
+                    }
+                  ]
                 }
               }
             }
@@ -3199,7 +3273,8 @@
                   },
                   "reason": {
                     "type": "string",
-                    "example": "Schedule changed"
+                    "example": "Schedule changed",
+                    "description": "Use Safety concern for a human-reviewed safety cancellation."
                   },
                   "motorcycleId": {
                     "type": "string",
@@ -5454,6 +5529,427 @@
         ],
         "summary": "Retire a motorcycle and preserve its trip history",
         "description": "Access: Driver owner."
+      }
+    },
+    "/api/cancellations/me": {
+      "get": {
+        "operationId": "RestrictionsController_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "strikes": {
+                      "type": "integer"
+                    },
+                    "restrictedUntil": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2026-12-12T00:00:00Z",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "strikes",
+                    "restrictedUntil"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in to continue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "message": "Sign in to continue"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This role or state cannot perform that action",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "statusCode": 403,
+                  "message": "This role or state cannot perform that action"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "statusCode": 429,
+                  "message": "Too many requests"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An unexpected error occurred",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "statusCode": 500,
+                  "message": "An unexpected error occurred"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "statusCode": 503,
+                  "message": "A dependency is temporarily unavailable"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Cancellation policy"
+        ],
+        "summary": "Read current strikes and restriction expiry",
+        "description": "Access: Passenger owner or assigned driver."
+      }
+    },
+    "/api/cancellations/reviews": {
+      "get": {
+        "operationId": "RestrictionsController_reviews",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "rideId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "example": "9d55babc-bd99-43cd-8ae6-154642b1d320"
+                      },
+                      "actorId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "example": "9d55babc-bd99-43cd-8ae6-154642b1d320"
+                      },
+                      "createdAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2026-12-12T00:00:00Z"
+                      },
+                      "safety": {
+                        "type": "boolean",
+                        "example": true
+                      },
+                      "reviewedBy": {
+                        "type": "string",
+                        "format": "uuid",
+                        "example": "9d55babc-bd99-43cd-8ae6-154642b1d320",
+                        "nullable": true
+                      },
+                      "holdUntil": {
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2026-12-12T00:00:00Z",
+                        "nullable": true
+                      }
+                    },
+                    "required": [
+                      "rideId",
+                      "actorId",
+                      "createdAt",
+                      "safety",
+                      "reviewedBy",
+                      "holdUntil"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in to continue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "message": "Sign in to continue"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This role or state cannot perform that action",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "statusCode": 403,
+                  "message": "This role or state cannot perform that action"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "statusCode": 429,
+                  "message": "Too many requests"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An unexpected error occurred",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "statusCode": 500,
+                  "message": "An unexpected error occurred"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "statusCode": 503,
+                  "message": "A dependency is temporarily unavailable"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Cancellation policy"
+        ],
+        "summary": "List up to 100 unreviewed safety reports or current strikes",
+        "description": "Access: Administrator."
+      }
+    },
+    "/api/cancellations/{id}/review": {
+      "patch": {
+        "operationId": "RestrictionsController_review",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "9d55babc-bd99-43cd-8ae6-154642b1d320"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "strikes": {
+                      "type": "integer"
+                    },
+                    "restrictedUntil": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2026-12-12T00:00:00Z",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "strikes",
+                    "restrictedUntil"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "message": "Request validation failed"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in to continue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "message": "Sign in to continue"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This role or state cannot perform that action",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "statusCode": 403,
+                  "message": "This role or state cannot perform that action"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "statusCode": 404,
+                  "message": "Record not found"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The record conflicts with this request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "statusCode": 409,
+                  "message": "The record conflicts with this request"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "statusCode": 429,
+                  "message": "Too many requests"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An unexpected error occurred",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "statusCode": 500,
+                  "message": "An unexpected error occurred"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency is temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "statusCode": 503,
+                  "message": "A dependency is temporarily unavailable"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Cancellation policy"
+        ],
+        "summary": "Acknowledge a safety report or waive a strike by ride ID",
+        "description": "Access: Administrator."
       }
     },
     "/api/health": {
